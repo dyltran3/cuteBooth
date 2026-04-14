@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cute Photobooth 🎀</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Outfit:wght@400;700&display=swap');
+
+        :root {
+            --primary-pink: #ff6b81;
+            --soft-pink: #f8a5c2;
+            --deep-pink: #eb4d4b;
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --accent-warm: #f0932b; 
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            color: var(--primary-pink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+            min-height: 100vh;
+            background: #ffe4e1;
+        }
+
+        /* Premium Dynamic Background */
+        .bg-bubbles {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1; overflow: hidden;
+            background: linear-gradient(135deg, #ffe4e1 0%, #ffb6c1 50%, #ffc0cb 100%);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Pinterest Backgrounds */
+        .pinterest-bg {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -3; pointer-events: none;
+            opacity: 0.55;
+            object-fit: cover;
+            filter: brightness(0.9);
+        }
+
+        #bg-desktop { display: block; }
+        #bg-mobile { display: none; }
+
+        @media screen and (max-width: 600px) {
+            #bg-desktop { display: none; }
+            #bg-mobile { display: block; }
+            .pinterest-bg { filter: brightness(1.0); }
+            :root { --glass-bg: rgba(255, 255, 255, 0.6); }
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            filter: blur(1px);
+            animation: twinkle var(--duration) infinite ease-in-out;
+            opacity: 0;
+            will-change: transform;
+            transform: translate3d(0, 0, 0);
+            z-index: -2;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { transform: scale(1); opacity: 0.2; }
+            50% { transform: scale(1.5); opacity: 0.8; }
+        }
+
+        /* Glassmorphism Container */
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(255, 105, 180, 0.15);
+            text-align: center;
+            max-width: 900px;
+            width: 90%;
+            z-index: 10;
+            position: relative;
+            transition: all 0.5s ease;
+        }
+
+        h1 { 
+            font-family: 'Outfit', sans-serif;
+            font-size: 42px;
+            margin-bottom: 20px; 
+            background: linear-gradient(45deg, #ff1493, #ff69b4, #ff85a1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+            z-index: 10; 
+            position: relative;
+            font-weight: 700;
+        }
+
+        /* Landing Page Enhancements */
+        #landing-page { 
+            padding: 20px;
+            animation: fadeInUp 1s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-icon-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+
+        .hero-icon { font-size: 100px; display: inline-block; animation: floating 3s ease-in-out infinite; }
+        .hero-sparkle {
+            position: absolute; font-size: 30px; animation: rotateSparkle 4s linear infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        @keyframes rotateSparkle {
+            from { transform: rotate(0deg) translateX(70px) rotate(0deg); }
+            to { transform: rotate(360deg) translateX(70px) rotate(-360deg); }
+        }
+
+        h2 { font-size: 28px; color: #ff1493; margin-bottom: 15px; }
+        p { font-size: 18px; color: #ff69b4; margin-bottom: 30px; line-height: 1.6; }
+
+        /* Stage Curtains */
+        .stage-area {
+            position: relative;
+            margin: 0 auto;
+            max-width: 800px; /* Tăng độ rộng sân khấu cho máy tính */
+            width: 100%;
+        }
+
+        #video-container {
+            position: relative;
+            margin: 0 auto 20px auto;
+            border: 12px solid rgba(255, 255, 255, 0.9);
+            border-radius: 24px;
+            overflow: hidden;
+            background: #000;
+            max-width: 100%;
+            width: 100%;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+            transition: 0.3s;
+            backdrop-filter: blur(5px);
+        }
+
+        .curtain {
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, #b22222, #8b0000 80%, #600000);
+            z-index: 5;
+            transition: transform 1.5s cubic-bezier(0.645, 0.045, 0.355, 1);
+            pointer-events: none;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+            background-image: repeating-linear-gradient(90deg, transparent, transparent 10px, rgba(0,0,0,0.1) 11px, transparent 12px);
+        }
+        .curtain.left { left: 0; transform-origin: left; }
+        .curtain.right { right: 0; transform-origin: right; }
+        
+        .stage-open .curtain.left { transform: scaleX(0.1) translateX(-90%); }
+        .stage-open .curtain.right { transform: scaleX(0.1) translateX(90%); }
+
+        video { width: 100%; display: block; object-fit: cover; }
+
+        /* Controls & Panels */
+        .panel-group {
+            background: rgba(255, 255, 255, 0.5);
+            padding: 15px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+        }
+
+        .controls, .stickers-panel, .frames-panel, .tools-panel, .actions {
+            margin: 10px 0;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        select, button {
+            padding: 12px 24px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            outline: none;
+        }
+
+        select { background: white; color: var(--deep-pink); border: 2px solid var(--soft-pink); appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff1493' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 15px center; background-size: 15px; }
+
+        button.primary { 
+            background: linear-gradient(45deg, #ff69b4, #ff1493); 
+            color: white; 
+            box-shadow: 0 5px 15px rgba(255, 20, 147, 0.4); 
+            font-size: 18px; 
+            padding: 15px 35px;
+        }
+        button.primary:hover { transform: scale(1.05); box-shadow: 0 8px 20px rgba(255, 20, 147, 0.6); }
+        button.primary:active { transform: scale(0.95); }
+
+        button.secondary { 
+            background: white; 
+            color: var(--primary-pink); 
+            border: 2px solid var(--soft-pink);
+        }
+        button.secondary:hover { background: var(--soft-pink); color: white; }
+
+        .icon-btn {
+            width: 50px; height: 50px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; border-radius: 50%; background: white; border: 2px solid var(--soft-pink);
+        }
+        .icon-btn:hover { border-color: var(--deep-pink); transform: rotate(10deg); }
+
+        .sticker-btn {
+            font-size: 30px; width: 60px; height: 60px; padding: 0; background: white; border: 2px solid #eee; border-radius: 15px; transition: 0.2s;
+        }
+        .sticker-btn:hover { transform: translateY(-5px) scale(1.1); border-color: var(--primary-pink); }
+
+        /* Canvas Styles */
+        #canvas-container {
+            margin: 20px auto;
+            display: none; 
+            border-radius: 20px;
+            overflow: hidden; 
+            background: white;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+            max-width: 100%;
+        }
+
+        .canvas-container { margin: 0 auto !important; }
+
+        .countdown {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 120px; color: white; text-shadow: 0 0 20px var(--deep-pink);
+            display: none;
+            z-index: 20;
+            font-weight: 700;
+        }
+
+        #music-toggle {
+            position: fixed; bottom: 20px; right: 20px;
+            z-index: 100; background: white;
+            width: 50px; height: 50px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            cursor: pointer; font-size: 24px;
+        }
+
+        @media screen and (max-width: 600px) {
+            h1 { font-size: 32px; }
+            h2 { font-size: 22px; }
+            .container { padding: 20px; width: 95%; border-radius: 20px; }
+            .hero-icon { font-size: 70px; }
+            button.primary { padding: 12px 25px; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Để có hình nền Pinterest xịn nhất, bạn hãy click chuột phải vào ảnh trên Pinterest -> Chọn "Sao chép địa chỉ hình ảnh" (Copy Image Address) và dán link đó vào thuộc tính src="" dưới đây nhé! Mã nhúng iframe của Pinterest là dạng widget nên sẽ bị lỗi hiển thị khi làm ảnh nền. -->
+    <img class="pinterest-bg" id="bg-desktop" src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2070&auto=format&fit=crop" alt="bg">
+    <img class="pinterest-bg" id="bg-mobile" src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=800&auto=format&fit=crop" alt="bg">
+    
+    <div class="bg-bubbles" id="bg-bubbles"></div>
+    <div id="music-toggle">🎵</div>
+    <div style="display: none;">
+        <iframe id="youtube-player" width="0" height="0" src="https://www.youtube.com/embed/Uj93hicGDNc?enablejsapi=1&autoplay=1&loop=1&playlist=Uj93hicGDNc" frameborder="0" allow="autoplay"></iframe>
+    </div>
+    <h1>✨ Cute Photobooth ✨</h1>
+
+    <div class="container">
+        <div id="landing-page">
+            <div class="hero-icon-container">
+                <span class="hero-icon">📸</span>
+                <span class="hero-sparkle" style="top: 0; left: 0;">✨</span>
+                <span class="hero-sparkle" style="bottom: 0; right: 0;">🎀</span>
+            </div>
+            <h2>Chào mừng bạn xinh đẹp! 💖</h2>
+            <p>Tạo ra những bức ảnh lung linh và dễ thương nhất với hàng ngàn sticker và khung hình phong cách!</p>
+            <button class="primary" id="btn-start">✨ Bắt đầu ngay ✨</button>
+        </div>
+
+        <div id="step-1" style="display: none;">
+            <div class="stage-area" id="stage-area">
+                <div class="curtain left"></div>
+                <div class="curtain right"></div>
+                <div id="video-container">
+                    <video id="webcam" autoplay playsinline></video>
+                    <div id="countdown" class="countdown">3</div>
+                </div>
+            </div>
+            
+            <div class="controls panel-group">
+                <select id="layout-select">
+                    <option value="3-doc">3 Tấm - Dọc</option>
+                    <option value="3-ngang">3 Tấm - Ngang</option>
+                    <option value="4-doc">4 Tấm - Dọc</option>
+                    <option value="4-ngang">4 Tấm - Ngang</option>
+                    <option value="4-luoi">4 Tấm - Lưới</option>
+                </select>
+                <button class="primary" id="btn-capture">📸 Chụp ảnh</button>
+            </div>
+        </div>
+
+        <div id="step-2" style="display: none;">
+            <div class="panel-group">
+                <h3>Trang trí ảnh thôi nào! 🎀</h3>
+                
+                <div class="tools-panel">
+                    <button class="icon-btn" onclick="setActiveTool('select')" title="Chọn">🖱️</button>
+                    <button class="icon-btn" onclick="setActiveTool('brush')" title="Vẽ tay">🖌️</button>
+                    <button class="icon-btn" onclick="addCustomText()" title="Thêm chữ">⌨️</button>
+                    <button class="icon-btn" id="btn-delete" onclick="deleteSelected()" title="Xóa">🗑️</button>
+                    <input type="color" id="brush-color" value="#ff69b4" style="width: 40px; height: 40px; border: none; cursor: pointer;">
+                </div>
+
+                <div class="stickers-panel">
+                    <button class="sticker-btn" onclick="addSticker('🎀')">🎀</button>
+                    <button class="sticker-btn" onclick="addSticker('✨')">✨</button>
+                    <button class="sticker-btn" onclick="addSticker('💖')">💖</button>
+                    <button class="sticker-btn" onclick="addSticker('🌸')">🌸</button>
+                    <button class="sticker-btn" onclick="addSticker('🐰')">🐰</button>
+                    <button class="sticker-btn" onclick="addSticker('🐱')">🐱</button>
+                    <button class="sticker-btn" onclick="addSticker('🌈')">🌈</button>
+                    <button class="sticker-btn" onclick="addSticker('🍓')">🍓</button>
+                    <button class="sticker-btn" onclick="addSticker('🍬')">🍬</button>
+                    <button class="sticker-btn" onclick="addSticker('⭐')">⭐</button>
+                </div>
+
+
+            </div>
+
+            <div id="canvas-container">
+                <canvas id="photo-canvas"></canvas>
+            </div>
+
+            <div class="actions">
+                <button class="secondary" id="btn-retake">❌ Chụp lại</button>
+                <button class="primary" id="btn-save">💾 Tải về máy</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Star Background Effect
+        const bgBubbles = document.getElementById('bg-bubbles');
+        function createStars() {
+            bgBubbles.innerHTML = '';
+            const starCount = window.innerWidth < 600 ? 30 : 60;
+            for (let i = 0; i < starCount; i++) {
+                let star = document.createElement('div');
+                star.classList.add('star');
+                let size = Math.random() * 3 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + 'vw';
+                star.style.top = Math.random() * 100 + 'vh';
+                star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+                star.style.animationDelay = Math.random() * 5 + 's';
+                bgBubbles.appendChild(star);
+            }
+        }
+        createStars();
+        window.addEventListener('resize', createStars);
+
+        // Audio Management
+        let audioCtx = null;
+        const musicToggle = document.getElementById('music-toggle');
+        let isMusicPlaying = true; // Auto-play is attempted
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            // YouTube autoplay handles the start
+        }
+
+        musicToggle.addEventListener('click', () => {
+            const player = document.getElementById('youtube-player');
+            if (isMusicPlaying) {
+                player.src = player.src.replace('autoplay=1', 'autoplay=0');
+                musicToggle.innerText = '🔇';
+            } else {
+                player.src = player.src.replace('autoplay=0', 'autoplay=1');
+                musicToggle.innerText = '🎵';
+            }
+            isMusicPlaying = !isMusicPlaying;
+        });
+
+        function playBeep(freq = 800, duration = 0.1) {
+            try {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) { }
+        }
+
+        function playShutter() {
+            try {
+                if (!audioCtx) return;
+                const bufferSize = audioCtx.sampleRate * 0.1; 
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseFilter.type = 'highpass';
+                noiseFilter.frequency.value = 1000;
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(1.5, audioCtx.currentTime);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                noise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(audioCtx.destination);
+                noise.start();
+            } catch(e) {}
+        }
+
+        const video = document.getElementById('webcam');
+        const countdownEl = document.getElementById('countdown');
+        const landingPage = document.getElementById('landing-page');
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const canvasContainer = document.getElementById('canvas-container');
+        const videoContainer = document.getElementById('video-container');
+        
+        let canvas = new fabric.Canvas('photo-canvas', {
+            isDrawingMode: false,
+            width: 800,
+            height: 600,
+            renderOnAddRemove: false,
+            preserveObjectStacking: true
+        });
+        
+        let stream = null;
+        let capturedImages = [];
+        let thumbnailElements = [];
+        let currentConfig = null;
+        let currentScale = 1;
+
+        const layouts = {
+            '3-doc': { count: 3, width: 700, height: 1600, getPos: (i) => ({ x: 70, y: 70 + i * 480 }) },
+            '3-ngang': { count: 3, width: 1900, height: 580, getPos: (i) => ({ x: 70 + i * 600, y: 80 }) },
+            '4-doc': { count: 4, width: 700, height: 2100, getPos: (i) => ({ x: 70, y: 70 + i * 480 }) },
+            '4-ngang': { count: 4, width: 2500, height: 580, getPos: (i) => ({ x: 70 + i * 600, y: 80 }) },
+            '4-luoi': { count: 4, width: 1240, height: 1050, getPos: (i) => ({ 
+                x: 70 + (i % 2) * 600,  y: 70 + Math.floor(i / 2) * 480 
+            })}
+        };
+
+        const stageArea = document.getElementById('stage-area');
+
+        document.getElementById('btn-start').addEventListener('click', async () => {
+            initAudio(); 
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } 
+                });
+                video.srcObject = stream;
+                landingPage.style.display = 'none';
+                step1.style.display = 'block';
+                
+                // Hiệu ứng mở rèm
+                setTimeout(() => stageArea.classList.add('stage-open'), 500);
+            } catch (err) {
+                alert("Bạn cần cho phép truy cập camera để chụp hình nhé! 😢");
+            }
+        });
+
+        document.getElementById('btn-capture').addEventListener('click', async () => {
+            const layoutType = document.getElementById('layout-select').value;
+            currentConfig = layouts[layoutType];
+            capturedImages = [];
+            clearThumbnails();
+            
+            document.getElementById('btn-capture').disabled = true;
+            document.getElementById('layout-select').disabled = true;
+
+            for (let i = 0; i < currentConfig.count; i++) {
+                if(i > 0) await new Promise(r => setTimeout(r, 800)); 
+                await doCountdown();
+                
+                playShutter();
+                videoContainer.classList.remove('flash-effect');
+                void videoContainer.offsetWidth; 
+                videoContainer.classList.add('flash-effect');
+
+                captureFrame(i); 
+            }
+
+            setTimeout(() => buildFinalImage(currentConfig), 1000);
+        });
+
+        function doCountdown() {
+            return new Promise(resolve => {
+                let count = 3;
+                countdownEl.style.display = 'block';
+                countdownEl.innerText = count;
+                playBeep(800, 0.1);
+                
+                const interval = setInterval(() => {
+                    count--;
+                    if (count > 0) {
+                        countdownEl.innerText = count;
+                        playBeep(800, 0.1);
+                    } else {
+                        clearInterval(interval);
+                        countdownEl.style.display = 'none';
+                        resolve();
+                    }
+                }, 1000);
+            });
+        }
+
+        function captureFrame(index) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 560;
+            tempCanvas.height = 420;
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const targetRatio = 560 / 420;
+            const videoRatio = vw / vh;
+            let sx = 0, sy = 0, sw = vw, sh = vh;
+            if (videoRatio > targetRatio) {
+                sw = vh * targetRatio;
+                sx = (vw - sw) / 2;
+            } else {
+                sh = vw / targetRatio;
+                sy = (vh - sh) / 2;
+            }
+
+            tempCanvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, 560, 420);
+            
+            // Mirroring logic: We capture it "natural" (un-mirrored) for the photo
+            const mirroredCanvas = document.createElement('canvas');
+            mirroredCanvas.width = 560;
+            mirroredCanvas.height = 420;
+            const ctx = mirroredCanvas.getContext('2d');
+            // Remove the scale(-1, 1) and translate to lật lại hình cho thuận (natural)
+            ctx.drawImage(tempCanvas, 0, 0);
+
+            const dataUrl = mirroredCanvas.toDataURL('image/png');
+            capturedImages.push(dataUrl);
+            showFloatingThumbnail(dataUrl, index);
+        }
+
+        function showFloatingThumbnail(dataUrl, index) {
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.style.position = 'fixed';
+            img.style.width = '120px';
+            img.style.border = '5px solid white';
+            img.style.borderRadius = '10px';
+            img.style.boxShadow = '0 5px 15px rgba(0,0,0,0.3)';
+            img.style.zIndex = '100';
+            img.style.transition = 'all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            img.style.left = '50%';
+            img.style.top = '50%';
+            img.style.transform = 'translate(-50%, -50%) scale(0) rotate(0deg)';
+            
+            document.body.appendChild(img);
+            thumbnailElements.push(img);
+            
+            setTimeout(() => {
+                const angle = (index % 2 === 0 ? 10 : -10);
+                const targetX = (index < 2 ? '10%' : '80%');
+                const targetY = (index % 2 === 0 ? '20%' : '70%');
+                img.style.left = targetX;
+                img.style.top = targetY;
+                img.style.transform = `translate(0, 0) scale(1) rotate(${angle}deg)`;
+            }, 50);
+        }
+
+        function clearThumbnails() {
+            thumbnailElements.forEach(el => el.remove());
+            thumbnailElements = [];
+        }
+
+        function buildFinalImage(config) {
+            step1.style.display = 'none';
+            step2.style.display = 'block';
+            canvasContainer.style.display = 'block';
+            clearThumbnails();
+
+            const containerWidth = document.querySelector('.container').clientWidth - 40;
+            // Dùng scale dựa trên chiều rộng layout
+            currentScale = containerWidth / config.width;
+            if (currentScale > 1) currentScale = 1;
+
+            // Đặt kích thước canvas khớp chính xác với layout
+            canvas.setWidth(config.width * currentScale);
+            canvas.setHeight(config.height * currentScale);
+            canvas.setZoom(currentScale);
+            canvas.setBackgroundColor('#ffffff', () => {
+                canvas.requestRenderAll();
+            });
+            canvas.clear();
+
+            let loaded = 0;
+            capturedImages.forEach((url, i) => {
+                fabric.Image.fromURL(url, (img) => {
+                    const pos = config.getPos(i);
+                    img.set({ 
+                        left: pos.x, 
+                        top: pos.y, 
+                        selectable: false,
+                        originX: 'left',
+                        originY: 'top'
+                    });
+                    canvas.add(img);
+                    loaded++;
+                    if (loaded === capturedImages.length) {
+                        canvas.requestRenderAll();
+                        // Đã bỏ tự động thêm khung ở đây
+                    }
+                });
+            });
+        }
+
+        // TOOL LOGIC
+        window.setActiveTool = function(tool) {
+            canvas.isDrawingMode = (tool === 'brush');
+            if (canvas.isDrawingMode) {
+                canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+                canvas.freeDrawingBrush.width = 5;
+                canvas.freeDrawingBrush.color = document.getElementById('brush-color').value;
+                canvas.freeDrawingBrush.decimate = 8; // Tối ưu nét vẽ
+            }
+            // Update UI feedback for active tool
+            document.querySelectorAll('.icon-btn').forEach(btn => btn.style.borderColor = 'var(--soft-pink)');
+            if (event && event.currentTarget) event.currentTarget.style.borderColor = 'var(--deep-pink)';
+        };
+
+        document.getElementById('brush-color').addEventListener('input', (e) => {
+            if (canvas.freeDrawingBrush) canvas.freeDrawingBrush.color = e.target.value;
+        });
+
+        window.addSticker = function(emoji) {
+            const text = new fabric.Text(emoji, {
+                left: 100, top: 100, fontSize: 80,
+                cornerColor: 'var(--primary-pink)', cornerSize: 10, transparentCorners: false
+            });
+            canvas.add(text);
+            canvas.setActiveObject(text);
+            canvas.requestRenderAll();
+        };
+
+        window.addCustomText = function() {
+            const content = prompt("Nhập nội dung bạn muốn viết nhé:");
+            if (content) {
+                const text = new fabric.IText(content, {
+                    left: 100, top: 100, fontSize: 40,
+                    fill: document.getElementById('brush-color').value,
+                    fontFamily: 'Quicksand'
+                });
+                canvas.add(text);
+                canvas.setActiveObject(text);
+                canvas.requestRenderAll();
+            }
+        };
+
+        window.deleteSelected = function() {
+            const active = canvas.getActiveObject();
+            if (active) {
+                if (active.type === 'activeSelection') {
+                    active.forEachObject(obj => canvas.remove(obj));
+                } else {
+                    canvas.remove(active);
+                }
+                canvas.discardActiveObject();
+                canvas.requestRenderAll();
+            }
+        };
+
+        window.applyFrame = function(frameType) {
+            const objects = canvas.getObjects();
+            objects.forEach(obj => { if (obj.isFrame) canvas.remove(obj); });
+
+            if (frameType === 'none') {
+                canvas.requestRenderAll();
+                return;
+            }
+
+            const w = currentConfig.width;
+            const h = currentConfig.height;
+            
+            // Frame chính bao quanh toàn bộ canvas
+            const frameRect = new fabric.Rect({
+                left: 0, top: 0, width: w, height: h,
+                fill: 'transparent',
+                stroke: '#ffb6c1', strokeWidth: 40,
+                selectable: false, evented: false, isFrame: true
+            });
+
+            const symbols = { 'floral': '🌸', 'sparkle': '✨', 'animal': '🐾', 'heart': '❤️' };
+            const char = symbols[frameType] || '✨';
+            
+            const frameGroup = new fabric.Group([frameRect], { 
+                selectable: false, 
+                evented: false, 
+                isFrame: true,
+                left: 0,
+                top: 0
+            });
+
+            // Trang trí 8 điểm xung quanh
+            const positions = [
+                {l:5, t:5}, {l:w/2 - 15, t:5}, {l:w-35, t:5},
+                {l:5, t:h/2 - 15}, {l:w-35, t:h/2 - 15},
+                {l:5, t:h-35}, {l:w/2 - 15, t:h-35}, {l:w-35, t:h-35}
+            ];
+
+            positions.forEach(pos => {
+                const deco = new fabric.Text(char, {
+                    left: pos.l, top: pos.t, fontSize: 30,
+                    shadow: '0 0 5px white'
+                });
+                frameGroup.addWithUpdate(deco);
+            });
+
+            canvas.add(frameGroup);
+            frameGroup.bringToFront();
+            canvas.requestRenderAll();
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                // Don't delete if typing in IText
+                const active = canvas.getActiveObject();
+                if (active && (!active.isEditing)) deleteSelected();
+            }
+        });
+
+        document.getElementById('btn-save').addEventListener('click', () => {
+            canvas.discardActiveObject();
+            canvas.renderAll();
+            const dataURL = canvas.toDataURL({ 
+                format: 'png', multiplier: 1 / currentScale 
+            });
+            const link = document.createElement('a');
+            link.download = `cute-photobooth-${Date.now()}.png`;
+            link.href = dataURL;
+            link.click();
+        });
+
+        document.getElementById('btn-retake').addEventListener('click', () => {
+            step2.style.display = 'none';
+            step1.style.display = 'block';
+            document.getElementById('btn-capture').disabled = false;
+            document.getElementById('layout-select').disabled = false;
+            canvasContainer.style.display = 'none';
+        });
+
+    </script>
+</body>
+</html>
